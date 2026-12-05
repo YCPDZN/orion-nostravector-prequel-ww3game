@@ -399,7 +399,7 @@ A.Duelist = class {
     this.spinA = 0; this.alive = false; this.state = 'defeated'; this.t = 0; this.ch.play(this.T.down || 'Kneel', 0.15, 1, true); this.lit = 0; GM.onEnemyKilled(this);
   }
   startCombo() {
-    if (this.T.spin && rnd() < (this.phase2 ? 0.5 : 0.3)) { this.startSpin(); return; }
+    if (this.T.spin && rnd() < (this.phase2 ? 0.35 : 0.2)) { this.startSpin(); return; }
     const r = rnd(); const p2 = this.phase2;
     if (this.T.elite) { // longer strings, and a heavy finisher whenever wounded
       this.combo = r < 0.3 ? ['Attack1', 'Attack2', 'Attack1'] : r < 0.6 ? ['Attack1', 'Attack2', 'Heavy'] : r < 0.8 ? ['Attack2', 'Attack1', p2 ? 'Heavy' : 'Attack2'] : p2 ? ['Attack2', 'Heavy'] : ['Heavy'];
