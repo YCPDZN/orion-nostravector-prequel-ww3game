@@ -14,13 +14,17 @@ AL.TIERS = {
   neutral: { name: 'NEUTRAL', css: '#f2c94c', glow: [3.0, 2.3, 0.45], light: [1.0, 0.8, 0.25], trail: [2.0, 1.5, 0.3] },
   evil: { name: 'EVIL', css: '#e5484d', glow: [3.4, 0.35, 0.25], light: [1.0, 0.18, 0.12], trail: [2.4, 0.25, 0.2] },
 };
-AL.value = (who) => { const a = GM.save.align || (GM.save.align = { o: 0, t: 0 }); return who === 't' ? a.t : a.o; };
+AL.value = (who) => {
+  const a = GM.save.align || (GM.save.align = { o: 0, t: 0 });
+  if (who === 'i') { if (a.i === undefined) a.i = AL.fromChoices(GM.save.choices).i; return a.i || 0; } // saves from before Inés had one: rebuild it
+  return who === 't' ? a.t : a.o;
+};
 AL.tierOf = (v) => v >= 30 ? 'good' : v <= -30 ? 'evil' : 'neutral';
 AL.tier = (who) => AL.tierOf(AL.value(who));
 AL.info = (who) => AL.TIERS[AL.tier(who)];
-/* Orion is chaotic by nature, Thomas lawful: choices move them along good / neutral / evil only. */
-AL.AXIS = { o: 'CHAOTIC', t: 'LAWFUL' };
-AL.label = (who, tier) => AL.AXIS[who === 't' ? 't' : 'o'] + ' ' + AL.TIERS[tier || AL.tier(who)].name;
+/* Orion is chaotic by nature, Thomas lawful, Inés neutral: choices move them along good / neutral / evil only. */
+AL.AXIS = { o: 'CHAOTIC', t: 'LAWFUL', i: 'NEUTRAL' };
+AL.label = (who, tier) => { const w = AL.AXIS[who] ? who : 'o', n = AL.TIERS[tier || AL.tier(w)].name; return w === 'i' && n === 'NEUTRAL' ? 'TRUE NEUTRAL' : AL.AXIS[w] + ' ' + n; };
 
 /* ---------------- one dialogue choice per chapter ----------------
    Thomas raises the dilemma; Orion picks his reply; Thomas answers. Only the current chapter's choice is live. */
@@ -134,12 +138,14 @@ AL.open = function (id, after) {
   $('chLeave').style.display = c.auto ? 'none' : ''; $('chLeave').textContent = 'STEP AWAY';
   $('choice').classList.remove('hidden');
 };
-/* how one choice moves the two alignments */
+/* how one choice moves the alignments. Inés has one only once Orion spares her at Normandy (she starts True Neutral);
+   from then on the choices Orion and Thomas make together pull her as they pull Thomas. */
 function applyChoice(a, c, o) {
   const d = o.align === 'good' ? STEP : o.align === 'evil' ? -STEP : 0, cl = (v) => Math.max(-100, Math.min(100, v));
   if (c.only === 'o') { a.o = cl(a.o + d); if (o.thomasOpposite) a.t = cl(a.t - d); } // Orion's choice; sparing Ines turns Thomas the other way
   else if (c.chooser === 't') a.t = cl(a.t + d);
-  else { a.o = cl(a.o + d); a.t = cl(a.t + d * THOMAS_SHARE); }
+  else { a.o = cl(a.o + d); a.t = cl(a.t + d * THOMAS_SHARE); if (a.i !== undefined) a.i = cl(a.i + d * THOMAS_SHARE); }
+  if (c.id === 'ines' && o.align === 'good') a.i = 0; // she joins
   return a;
 }
 /* alignment is decided entirely by the choices made: rebuild it from a set of choices, in story order (used when a replay undoes some) */
@@ -150,9 +156,10 @@ AL.fromChoices = function (choices) {
 };
 function choose(i) {
   const c = current, o = c.options[i]; const S = GM.save;
+  AL.value('i'); // an older save gets Inés's alignment from its earlier choices, before this one counts
   S.choices = S.choices || {}; S.choices[c.id] = o.align;
   const a = S.align || (S.align = { o: 0, t: 0 });
-  const before = [AL.tier('o'), AL.tier('t')];
+  const before = [AL.tier('o'), AL.tier('t'), AL.tier('i')];
   if (o.set) Object.assign(S, o.set); // what this choice decided, for later chapters
   applyChoice(a, c, o);
   if (o.reward) {
@@ -169,16 +176,17 @@ function choose(i) {
   subQ_clear();
   if (o.voice) { GM.say('orion', o.say, o.voice[1] + 0.6, o.voice[0]); GM.say('thomas', o.reply, o.voice[3] + 0.8, o.voice[2]); } // recorded lines
   else { const v = o.vo || [], [VO, VD] = GM.voSet(c.vox); GM.say(c.chooser === 't' ? 'thomas' : 'orion', o.say, VD(v[0], Math.max(3, o.say.length * 0.055)), VO(v[0])); GM.say(c.asker || 'thomas', o.reply, VD(v[1], Math.max(3, o.reply.length * 0.065)), VO(v[1])); }
-  const after = [AL.tier('o'), AL.tier('t')];
+  const after = [AL.tier('o'), AL.tier('t'), AL.tier('i')];
   if (after[0] !== before[0]) GM.pendingAlignBanner = 'o';
   else if (after[1] !== before[1]) GM.pendingAlignBanner = 't';
+  else if (after[2] !== before[2] && S.ines === 'companion' && c.id !== 'ines') GM.pendingAlignBanner = 'i';
   AL.hud(true);
 }
 function chip(name, who) { const t = AL.info(who); return `<span class="alchip"><i style="background:${t.css};box-shadow:0 0 8px ${t.css}"></i>${name} <b style="color:${t.css}">${AL.label(who)}</b></span>`; }
 AL.chip = chip;
 function close() {
   $('choice').classList.add('hidden'); GM.state = prevState === 'choice' ? 'play' : prevState; current = null;
-  if (GM.pendingAlignBanner) { const w = GM.pendingAlignBanner; GM.pendingAlignBanner = null; const t = AL.info(w); GM.hud.toast((w === 'o' ? 'ORION' : 'THOMAS') + ' IS NOW ' + AL.label(w)); }
+  if (GM.pendingAlignBanner) { const w = GM.pendingAlignBanner; GM.pendingAlignBanner = null; const t = AL.info(w); GM.hud.toast(({ o: 'ORION', t: 'THOMAS', i: 'INÉS' })[w] + ' IS NOW ' + AL.label(w)); }
   const cb = onClose; onClose = null; if (cb) cb(); else if (GM.ui && GM.ui.lock) GM.ui.lock();
 }
 $('chLeave').onclick = () => { GM.audio.ui(); close(); };
@@ -186,9 +194,10 @@ $('chLeave').onclick = () => { GM.audio.ui(); close(); };
 /* ---------------- HUD chips ---------------- */
 let last = '';
 AL.hud = function (force) {
-  const key = AL.tier('o') + AL.tier('t');
+  const ines = !!(GM.ally && GM.ally.on); // Inés's chip only while she fights beside Orion
+  const key = AL.tier('o') + AL.tier('t') + (ines ? AL.tier('i') : '');
   if (!force && key === last) return; last = key;
   document.documentElement.style.setProperty('--acc', AL.info('o').css); // menus take Orion's alignment colour
-  $('alHud').innerHTML = chip('ORION', 'o') + chip('THOMAS', 't');
+  $('alHud').innerHTML = chip('ORION', 'o') + chip('THOMAS', 't') + (ines ? chip('INÉS', 'i') : '');
 };
 })();
