@@ -16,7 +16,7 @@ const GEN = (name, hp, dmg, glow, extra) => Object.assign({ name, hp, dmg, scrap
 const BOSS5 = {
   yi: { gunner: 'yi', pos: [0, 0, 162], seen: 'boss5y', T: GEN('MARSHAL YI LIANG, Supreme Commander of the Pact', 2600, 62, [3.2, 0.35, 0.2]) },
   orlov: { gunner: 'orlov', pos: [0, 0, 162], seen: 'boss5o', T: GEN('GENERAL VLADIMIR ORLOV, Defender of Moscow', 3000, 58, [0.4, 1.2, 3.4]) },
-  // the evil Orion and the evil Thomas are the hardest fights in the game (Ines, the next hardest, has 3800 hp and 100 damage)
+  // the evil Orion and the evil Thomas are the hardest fights in the game (Ines has 2000 hp and 70 damage)
   thomas: { duelist: 'thomasSword', pos: [0, 0, 160], seen: 'boss5t', T: { name: 'THOMAS HAWTHORNE, Lawful Evil', hp: 4800, dmg: 110, scrap: 6000, s: 1, elite: true, glow: [3.4, 0.35, 0.25], light: [1, 0.15, 0.1], down: 'Death' } },
   orion: { duelist: 'orionEye', pos: [0, 0, 160], seen: 'boss5m', T: { name: 'ORION MASCAR, Chaotic Evil', hp: 5000, dmg: 115, scrap: 6000, s: 1, elite: true, glow: [3.4, 0.35, 0.25], light: [1, 0.15, 0.1], down: 'Death' } },
   josiah: { gunner: 'josiah', pos: [0, 0, 160], seen: 'boss5j', T: GEN('JOSIAH WILLIAMS I, Head of British Command', 2400, 58, [2.6, 2.0, 0.5], { gunCol: [0.3, 0.32, 0.28] }) },
@@ -214,9 +214,9 @@ window.LEVELS = {
       ['brute', [0, 0, 110]], ['trooper', [-4, 0, 116]], ['trooper', [4, 0, 117]]],
     boss: { duelist: 'talina', pos: [0, 0, 158], seen: 'boss3',
       T: { name: 'TALINA ALVAREZ, Traitor of British Command', hp: 1900, dmg: 50, scrap: 3800, s: 1, glow: [2.2, 0.35, 2.8], light: [0.8, 0.2, 1.0] } },
-    // if Orion executed Talina at Dover, her twin is here instead: two blades, spinning cuts, twice her sister's strength
+    // if Orion executed Talina at Dover, her twin is here instead: two blades, spinning cuts, stronger than her sister
     bossAlt: { duelist: 'ines', pos: [0, 0, 158], when: () => GM.save.talina === 'executed',
-      T: { name: 'INÉS ALVAREZ, Talina\'s Twin', hp: 3800, dmg: 100, scrap: 5200, s: 1, dual: true, spin: true, glow: [3.0, 0.3, 1.1], light: [1.0, 0.15, 0.35] } },
+      T: { name: 'INÉS ALVAREZ, Talina\'s Twin', hp: 2000, dmg: 70, scrap: 5200, s: 1, dual: true, spin: true, glow: [3.0, 0.3, 1.1], light: [1.0, 0.15, 0.35] } },
     get choice() { return GM.save.talina === 'executed' ? 'ines' : 'talina3'; },
     ambience: 'summer',
     env: { // a clear June morning over the bocage
